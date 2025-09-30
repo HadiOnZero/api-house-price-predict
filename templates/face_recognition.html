@@ -1,0 +1,390 @@
+{% extends "base.html" %}
+
+{% block title %}Face Recognition - Sistem Absensi{% endblock %}
+
+{% block content %}
+<div class="px-4 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <div class="sm:flex sm:items-center sm:justify-between mb-8">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">
+                <i class="fas fa-camera mr-3 text-purple-600"></i>Face Recognition Attendance
+            </h1>
+            <p class="mt-2 text-sm text-gray-600">Absensi otomatis dengan pengenalan wajah</p>
+        </div>
+        <div class="mt-4 sm:mt-0">
+            <span
+                class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                <i class="fas fa-circle mr-1 text-green-500"></i>
+                <span id="current-date"></span>
+            </span>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Camera Section -->
+        <div class="lg:col-span-2">
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900">
+                        <i class="fas fa-video mr-2 text-purple-600"></i> Kamera Face Recognition
+                    </h3>
+                </div>
+                <div class="px-6 py-6">
+                    <div class="text-center">
+                        <div id="camera-container" class="inline-block relative bg-gray-900 rounded-lg overflow-hidden">
+                            <video id="video" width="640" height="480" autoplay class="rounded-lg"></video>
+                            <canvas id="canvas" width="640" height="480"
+                                class="absolute top-0 left-0 rounded-lg"></canvas>
+                        </div>
+                        <div class="mt-6 flex justify-center space-x-3">
+                            <button id="start-camera"
+                                class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-all">
+                                <i class="fas fa-play mr-2"></i> Mulai Kamera
+                            </button>
+                            <button id="stop-camera"
+                                class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-all"
+                                disabled>
+                                <i class="fas fa-stop mr-2"></i> Stop Kamera
+                            </button>
+                            <button id="capture-face"
+                                class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all"
+                                disabled>
+                                <i class="fas fa-camera mr-2"></i> Ambil Foto & Absen
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Panel -->
+        <div class="space-y-6">
+            <!-- Attendance Status -->
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900">
+                        <i class="fas fa-info-circle mr-2 text-blue-600"></i> Status Absensi
+                    </h3>
+                </div>
+                <div class="px-6 py-4">
+                    <div id="attendance-status">
+                        <p class="text-gray-500">Kamera belum dimulai</p>
+                    </div>
+                    <hr class="my-4">
+                    <h6 class="font-medium text-gray-900 mb-3">Petunjuk:</h6>
+                    <ul class="text-sm text-gray-600 space-y-2">
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mr-2 mt-0.5"></i>
+                            <span>Klik "Mulai Kamera" untuk memulai</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mr-2 mt-0.5"></i>
+                            <span>Posisikan wajah Anda di depan kamera</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mr-2 mt-0.5"></i>
+                            <span>Klik "Ambil Foto & Absen" untuk absensi</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mr-2 mt-0.5"></i>
+                            <span>Sistem akan otomatis mengenali wajah Anda</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Detected Faces -->
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900">
+                        <i class="fas fa-user-friends mr-2 text-purple-600"></i> Wajah Terdeteksi
+                    </h3>
+                </div>
+                <div class="px-6 py-4">
+                    <div id="detected-faces">
+                        <p class="text-gray-500">Belum ada wajah terdeteksi</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance Results -->
+    <div class="mt-8 bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200 sm:flex sm:items-center sm:justify-between">
+            <h3 class="text-lg leading-6 font-medium text-gray-900">
+                <i class="fas fa-list-check mr-2 text-green-600"></i> Hasil Absensi Hari Ini
+            </h3>
+            <div class="mt-3 sm:mt-0 sm:ml-4">
+                <button type="button" onclick="loadTodayAttendance()"
+                    class="inline-flex items-center px-3 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                    <i class="fas fa-sync-alt mr-2"></i> Refresh
+                </button>
+            </div>
+        </div>
+        <div class="px-6 py-4">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Waktu</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                ID Karyawan</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Nama</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Status</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Pesan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendance-results" class="bg-white divide-y divide-gray-200">
+                        <tr>
+                            <td colspan="5" class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">Belum
+                                ada absensi hari ini</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let video = document.getElementById('video');
+    let canvas = document.getElementById('canvas');
+    let ctx = canvas.getContext('2d');
+    let stream = null;
+    let isRecognizing = false;
+
+    // Set today's date
+    const today = new Date().toLocaleDateString('id-ID', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
+    document.getElementById('current-date').textContent = today;
+
+    // Start camera
+    document.getElementById('start-camera').addEventListener('click', async function () {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: { width: 640, height: 480 },
+                audio: false
+            });
+            video.srcObject = stream;
+
+            document.getElementById('start-camera').disabled = true;
+            document.getElementById('stop-camera').disabled = false;
+            document.getElementById('capture-face').disabled = false;
+            document.getElementById('attendance-status').innerHTML = '<div class="flex items-center"><div class="w-3 h-3 bg-green-500 rounded-full mr-2"></div><span class="text-green-700 font-medium">Kamera aktif</span></div>';
+
+            // Start face detection simulation
+            startFaceDetection();
+        } catch (err) {
+            console.error('Error accessing camera:', err);
+            alert('Gagal mengakses kamera. Pastikan Anda memberikan izin kamera.');
+        }
+    });
+
+    // Stop camera
+    document.getElementById('stop-camera').addEventListener('click', function () {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            video.srcObject = null;
+            stream = null;
+        }
+
+        document.getElementById('start-camera').disabled = false;
+        document.getElementById('stop-camera').disabled = true;
+        document.getElementById('capture-face').disabled = true;
+        document.getElementById('attendance-status').innerHTML = '<p class="text-gray-500">Kamera dihentikan</p>';
+    });
+
+    // Capture face and process attendance
+    document.getElementById('capture-face').addEventListener('click', function () {
+        if (!stream) return;
+
+        // Draw current frame to canvas
+        ctx.drawImage(video, 0, 0, 640, 480);
+
+        // Simulate face recognition and attendance
+        processAttendance();
+    });
+
+    // Simulate face detection
+    function startFaceDetection() {
+        // This is a simulation - in real implementation, you would use face recognition library
+        setInterval(() => {
+            if (stream && !isRecognizing) {
+                // Simulate detecting faces
+                const faceCount = Math.floor(Math.random() * 3); // 0-2 faces
+                updateDetectedFaces(faceCount);
+            }
+        }, 2000);
+    }
+
+    function updateDetectedFaces(count) {
+        const facesDiv = document.getElementById('detected-faces');
+        if (count > 0) {
+            facesDiv.innerHTML = `
+                <div class="flex items-center p-3 bg-green-50 rounded-lg">
+                    <i class="fas fa-user text-green-600 mr-3"></i>
+                    <span class="text-green-800 font-medium">${count} wajah terdeteksi</span>
+                </div>
+            `;
+        } else {
+            facesDiv.innerHTML = '<p class="text-gray-500">Tidak ada wajah terdeteksi</p>';
+        }
+    }
+
+    // Process attendance (simulation)
+    function processAttendance() {
+        isRecognizing = true;
+        const statusDiv = document.getElementById('attendance-status');
+
+        statusDiv.innerHTML = `
+            <div class="flex items-center">
+                <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600 mr-3"></div>
+                <span class="text-blue-700 font-medium">Mengenali wajah...</span>
+            </div>
+        `;
+
+        // Simulate API call to face recognition system
+        setTimeout(() => {
+            // Simulate successful recognition
+            const employees = [
+                { id: 'EMP001', name: 'Budi Santoso' },
+                { id: 'EMP002', name: 'Siti Nurhaliza' },
+                { id: 'EMP003', name: 'Ahmad Rahman' }
+            ];
+
+            const recognizedEmployee = employees[Math.floor(Math.random() * employees.length)];
+
+            // Mark attendance
+            markAttendance(recognizedEmployee.id, recognizedEmployee.name);
+
+            isRecognizing = false;
+        }, 2000);
+    }
+
+    // Mark attendance via API
+    function markAttendance(employeeId, employeeName) {
+        const statusDiv = document.getElementById('attendance-status');
+
+        fetch('/api/attendance/mark', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                employee_id: employeeId,
+                name: employeeName
+            })
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    statusDiv.innerHTML = `
+                    <div class="flex items-center p-4 bg-green-50 rounded-lg">
+                        <i class="fas fa-check-circle text-green-500 text-xl mr-3"></i>
+                        <div>
+                            <h4 class="text-green-800 font-semibold">Berhasil!</h4>
+                            <p class="text-green-700">${data.message}</p>
+                        </div>
+                    </div>
+                `;
+                    addAttendanceResult(employeeId, employeeName, data.message);
+                } else {
+                    statusDiv.innerHTML = `
+                    <div class="flex items-center p-4 bg-yellow-50 rounded-lg">
+                        <i class="fas fa-exclamation-triangle text-yellow-500 text-xl mr-3"></i>
+                        <div>
+                            <h4 class="text-yellow-800 font-semibold">Perhatian!</h4>
+                            <p class="text-yellow-700">${data.error || data.message}</p>
+                        </div>
+                    </div>
+                `;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                statusDiv.innerHTML = `
+                <div class="flex items-center p-4 bg-red-50 rounded-lg">
+                    <i class="fas fa-times-circle text-red-500 text-xl mr-3"></i>
+                    <div>
+                        <h4 class="text-red-800 font-semibold">Error!</h4>
+                        <p class="text-red-700">Gagal memproses absensi</p>
+                    </div>
+                </div>
+            `;
+            });
+    }
+
+    // Add attendance result to table
+    function addAttendanceResult(employeeId, employeeName, message) {
+        const tbody = document.getElementById('attendance-results');
+        const time = new Date().toLocaleTimeString('id-ID');
+
+        const newRow = `
+            <tr class="bg-green-50">
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${time}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${employeeId}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${employeeName}</td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                        <i class="fas fa-check mr-1"></i> Sukses
+                    </span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${message}</td>
+            </tr>
+        `;
+
+        if (tbody.innerHTML.includes('Belum ada absensi hari ini')) {
+            tbody.innerHTML = newRow;
+        } else {
+            tbody.insertAdjacentHTML('afterbegin', newRow);
+        }
+    }
+
+    // Load today's attendance on page load
+    function loadTodayAttendance() {
+        fetch('/api/attendance/today')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.data.length > 0) {
+                    const tbody = document.getElementById('attendance-results');
+                    tbody.innerHTML = data.data.map(record => `
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${new Date(record.created_at).toLocaleTimeString('id-ID')}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${record.employee_id}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${record.name}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${record.check_in_time ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">
+                                    ${record.check_in_time ? 'Hadir' : 'Belum Absen'}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${record.check_in_time ? 'Check-in: ' + record.check_in_time : 'Belum check-in'}</td>
+                        </tr>
+                    `).join('');
+                }
+            })
+            .catch(error => console.error('Error loading today attendance:', error));
+    }
+
+    // Load data on page load
+    document.addEventListener('DOMContentLoaded', function () {
+        loadTodayAttendance();
+    });
+</script>
+{% endblock %}

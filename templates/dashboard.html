@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Sistem Absensi{% endblock %}
+
+{% block content %}
+<div class="px-4 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <div class="sm:flex sm:items-center sm:justify-between mb-8">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">
+                <i class="fas fa-tachometer-alt mr-3 text-primary-600"></i>Dashboard
+            </h1>
+            <p class="mt-2 text-sm text-gray-600">Ringkasan absensi dan statistik karyawan</p>
+        </div>
+        <div class="mt-4 sm:mt-0">
+            <span
+                class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-primary-100 text-primary-800">
+                <i class="fas fa-calendar-day mr-1"></i>
+                <span id="current-date"></span>
+            </span>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-users text-3xl text-blue-500"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Total Karyawan</dt>
+                            <dd class="text-2xl font-semibold text-gray-900" id="total-employees">0</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-user-check text-3xl text-green-500"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Hadir Hari Ini</dt>
+                            <dd class="text-2xl font-semibold text-gray-900" id="present-today">0</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-user-clock text-3xl text-yellow-500"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Terlambat</dt>
+                            <dd class="text-2xl font-semibold text-gray-900" id="late-today">0</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-user-times text-3xl text-red-500"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Belum Absen</dt>
+                            <dd class="text-2xl font-semibold text-gray-900" id="absent-today">0</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Today's Attendance -->
+    <div class="bg-white shadow rounded-lg mb-8">
+        <div class="px-6 py-4 border-b border-gray-200 sm:flex sm:items-center sm:justify-between">
+            <h3 class="text-lg leading-6 font-medium text-gray-900">
+                <i class="fas fa-calendar-day mr-2 text-primary-600"></i> Absensi Hari Ini
+            </h3>
+            <div class="mt-3 sm:mt-0 sm:ml-4">
+                <button type="button" onclick="refreshDashboard()"
+                    class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                    <i class="fas fa-sync-alt mr-2"></i>Refresh
+                </button>
+            </div>
+        </div>
+        <div class="px-6 py-4">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                ID Karyawan</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Nama</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Check In</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Check Out</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Durasi</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendance-tbody" class="bg-white divide-y divide-gray-200">
+                        <tr>
+                            <td colspan="6" class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">
+                                <div class="flex justify-center items-center">
+                                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+                                    <span class="ml-2">Memuat data...</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions and Chart -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Quick Actions -->
+        <div class="bg-white shadow rounded-lg">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">
+                    <i class="fas fa-bolt mr-2 text-yellow-500"></i> Aksi Cepat
+                </h3>
+            </div>
+            <div class="px-6 py-4">
+                <div class="space-y-3">
+                    <a href="{{ url_for('face_recognition') }}"
+                        class="w-full inline-flex justify-center items-center px-4 py-3 border border-transparent text-sm font-medium rounded-md text-white bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all">
+                        <i class="fas fa-camera mr-2"></i> Absensi dengan Face Recognition
+                    </a>
+                    <a href="{{ url_for('attendance') }}"
+                        class="w-full inline-flex justify-center items-center px-4 py-3 border border-blue-300 text-sm font-medium rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all">
+                        <i class="fas fa-plus mr-2"></i> Tambah Absensi Manual
+                    </a>
+                    <a href="{{ url_for('employees') }}"
+                        class="w-full inline-flex justify-center items-center px-4 py-3 border border-green-300 text-sm font-medium rounded-md text-green-700 bg-green-50 hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-all">
+                        <i class="fas fa-user-plus mr-2"></i> Registrasi Karyawan Baru
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Monthly Chart -->
+        <div class="bg-white shadow rounded-lg">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">
+                    <i class="fas fa-chart-line mr-2 text-green-500"></i> Statistik Bulan Ini
+                </h3>
+            </div>
+            <div class="px-6 py-4">
+                <canvas id="monthlyChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Set today's date
+    const today = new Date().toLocaleDateString('id-ID', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
+    document.getElementById('current-date').textContent = today;
+
+    // Load dashboard data
+    function loadDashboardData() {
+        Promise.all([
+            fetch('/api/employees/list').then(response => response.json()),
+            fetch('/api/attendance/today').then(response => response.json())
+        ])
+            .then(([employeesData, attendanceData]) => {
+                // Update statistics
+                document.getElementById('total-employees').textContent =
+                    employeesData.data ? employeesData.data.length : 0;
+
+                const todayAttendance = attendanceData.data || [];
+                const presentCount = todayAttendance.filter(record => record.check_in_time).length;
+                const lateCount = todayAttendance.filter(record =>
+                    record.check_in_time && record.check_in_time > '09:00:00'
+                ).length;
+                const absentCount = todayAttendance.length - presentCount;
+
+                document.getElementById('present-today').textContent = presentCount;
+                document.getElementById('late-today').textContent = lateCount;
+                document.getElementById('absent-today').textContent = absentCount;
+
+                // Update attendance table
+                const tbody = document.getElementById('attendance-tbody');
+                if (todayAttendance.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">Belum ada data absensi hari ini</td></tr>';
+                } else {
+                    tbody.innerHTML = todayAttendance.map(record => `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${record.employee_id}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${record.name}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${record.check_in_time || '-'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${record.check_out_time || '-'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${record.work_duration || '0h'} jam</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${record.check_in_time ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">
+                                ${record.check_in_time ? 'Hadir' : 'Belum Absen'}
+                            </span>
+                        </td>
+                    </tr>
+                `).join('');
+                }
+            })
+            .catch(error => {
+                console.error('Error loading dashboard data:', error);
+                document.getElementById('attendance-tbody').innerHTML =
+                    '<tr><td colspan="6" class="px-6 py-4 whitespace-nowrap text-sm text-red-500 text-center">Gagal memuat data</td></tr>';
+            });
+    }
+
+    // Refresh dashboard
+    function refreshDashboard() {
+        loadDashboardData();
+    }
+
+    // Load dashboard on page load
+    document.addEventListener('DOMContentLoaded', function () {
+        loadDashboardData();
+    });
+</script>
+{% endblock %}
